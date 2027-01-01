@@ -96,7 +96,10 @@ export function fromHttpError(provider: ProviderId, status: number, body?: strin
   if (status === 429 || /rate_limit/.test(type)) {
     return new AIError("rate_limit", t("ai.err.rateLimit", { provider: name }), opts);
   }
-  const unknownModel = status === 400 && /model/.test(text) && /does not exist|not found|not supported|invalid model/.test(text);
+  // "Not supported with this model" can refer to a parameter, not the model itself.
+  const unknownModel =
+    status === 400 &&
+    /\bmodel(?:\s+(?:[`'"][^`'"]+[`'"]|[\w.]+[-/:][\w./:-]+))?\s+(?:does not exist|(?:was )?not found)\b/i.test(parsed.message ?? "");
   if (status === 404 || /model_not_found|not_found_error/.test(type) || unknownModel) {
     return new AIError("model_unavailable", t("ai.err.model", { provider: name, detail }), opts);
   }

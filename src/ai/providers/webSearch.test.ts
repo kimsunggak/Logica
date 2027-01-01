@@ -264,6 +264,15 @@ describe("OpenAI web search", () => {
     expect(response.usage).toMatchObject({ webSearchRequests: 2 });
   });
 
+  it("keeps the parameter error instead of showing a ChatGPT model warning", async () => {
+    const message = "Unsupported parameter: 'x' is not supported with this model.";
+    replies = [fromHttpError("openai", 400, JSON.stringify({ error: { message } }))];
+    await expect(new OpenAIProvider(() => "chatgpt").generate({ ...openai, webSearch: false })).rejects.toMatchObject({
+      kind: "bad_request",
+      message: expect.stringContaining(message),
+    });
+  });
+
   it("adds a hint to turn off web search when a search request is rejected", async () => {
     replies = [fromHttpError("openai", 400, JSON.stringify({ error: { type: "invalid_request_error", message: "Tool 'web_search' is not supported" } }))];
     await expect(new OpenAIProvider(() => "chatgpt").generate(openai)).rejects.toThrow(t("ai.err.webSearch"));
