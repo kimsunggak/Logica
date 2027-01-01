@@ -36,6 +36,22 @@ describe("provider adapters", () => {
 });
 
 describe("error mapping", () => {
+  it("keeps the provider detail when a model rejects a request option", () => {
+    const message = 'tool_choice: type "tool" and "any" are not supported for this model.';
+    const error = fromHttpError("anthropic", 400, JSON.stringify({ error: { type: "invalid_request_error", message } }));
+    expect(error.kind).toBe("bad_request");
+    expect(error.message).toContain(message);
+  });
+
+  it("distinguishes missing models from other missing resources on HTTP 400", () => {
+    const classify = (message: string) => fromHttpError("openai", 400, JSON.stringify({ error: { message } })).kind;
+    expect(classify("The model `gpt-example` does not exist or you do not have access to it.")).toBe("model_unavailable");
+    expect(classify("Model not found")).toBe("model_unavailable");
+    expect(classify("File not found for the selected model")).toBe("bad_request");
+    expect(classify("Invalid model parameter")).toBe("bad_request");
+    expect(fromHttpError("openai", 400, JSON.stringify({ error: { code: "model_not_found" } })).kind).toBe("model_unavailable");
+  });
+
   it("maps provider HTTP errors", () => {
     expect(fromHttpError("openai", 401).kind).toBe("auth");
     expect(fromHttpError("openai", 429, JSON.stringify({ error: { code: "insufficient_quota", message: "quota" } })).kind).toBe("quota");
